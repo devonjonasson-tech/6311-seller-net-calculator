@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>6311 Overland Trail — Seller Net Proceeds Calculator</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#15283f; --muted:#627182;
+    --line:#d9e0e7; --accent:#2f6f9f; --accent2:#e9f2f8;
+    --good:#eaf4ee; --warn:#fff6df; --bad:#fdecec;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 42px}
+  h1{margin:0;font-size:30px;line-height:1.15}
+  .sub{margin-top:6px;color:var(--muted)}
+  .topbar{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+  button{border:1px solid var(--line);background:white;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer}
+  button.primary{background:var(--accent);color:white;border-color:var(--accent)}
+  button:hover{filter:brightness(.98)}
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}
+  .metric{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .metric .lab{font-size:13px;color:var(--muted);margin-bottom:6px}
+  .metric .val{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+  .metric .small{font-size:12px;color:var(--muted);margin-top:5px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .card h2{font-size:18px;margin:0 0 4px}
+  .card p.note{font-size:13px;color:var(--muted);margin:0 0 15px}
+  .row{margin:14px 0}
+  .rowhead{display:grid;grid-template-columns:minmax(0,1fr) 125px;gap:10px;align-items:center;margin-bottom:6px}
+  .rowhead label{font-size:14px;font-weight:700}
+  input[type=number]{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 9px;text-align:right;font-size:15px}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .suffix{display:flex;gap:5px;align-items:center}
+  .suffix span{color:var(--muted);font-size:13px}
+  details{margin-top:16px}
+  summary{cursor:pointer;font-weight:800}
+  .extras{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+  .extra label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+  .waterfall{margin-top:14px}
+  .wfrow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #edf0f3}
+  .wfrow strong{font-variant-numeric:tabular-nums}
+  .wfrow.total{font-size:18px;border-top:2px solid var(--line);border-bottom:none;margin-top:8px;padding-top:12px}
+  .barrow{margin:10px 0}
+  .barlabel{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:5px}
+  .track{height:10px;background:#edf1f4;border-radius:999px;overflow:hidden}
+  .fill{height:100%;border-radius:999px;background:var(--accent)}
+  .status{margin-top:14px;border-radius:10px;padding:12px 14px;background:var(--accent2);font-size:14px}
+  .status.warn{background:var(--warn)}
+  .status.bad{background:var(--bad)}
+  .scenario{margin-top:16px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border:1px solid var(--line);padding:9px;text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{background:#eef3f7}
+  .foot{margin-top:18px;font-size:12px;color:var(--muted);line-height:1.5}
+  .section-title{margin:24px 0 10px;font-size:20px}
+  @media(max-width:850px){
+    .metrics{grid-template-columns:1fr 1fr}
+    .grid{grid-template-columns:1fr}
+    .extras{grid-template-columns:1fr 1fr}
+  }
+  @media(max-width:520px){
+    .metrics{grid-template-columns:1fr}
+    .extras{grid-template-columns:1fr}
+    .rowhead{grid-template-columns:1fr 110px}
+    h1{font-size:24px}
+  }
+  @media print{
+    body{background:white}
+    .wrap{max-width:none;padding:0}
+    button,input[type=range]{display:none}
+    .card,.metric{break-inside:avoid}
+    .foot{font-size:10px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <h1>6311 Overland Trail — Seller Net Proceeds Calculator</h1>
+      <div class="sub">Interactive check-and-balance tool using the same standardized $28,618 baseline as the seller documents.</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="resetBtn">Reset $325K Scenario</button>
+      <button id="printBtn">Print / Save PDF</button>
+      <button class="primary" id="downloadBtn">Export Scenario CSV</button>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="lab">Sale price</div><div class="val" id="mSale">$325,000</div></div>
+    <div class="metric"><div class="lab">Estimated cost reduction</div><div class="val" id="mLeak">—</div><div class="small" id="mLeakPct">—</div></div>
+    <div class="metric"><div class="lab">Debt payoff</div><div class="val" id="mDebt">—</div><div class="small">Mortgage + HELOC + liens</div></div>
+    <div class="metric"><div class="lab">Estimated cash to seller</div><div class="val" id="mCash">—</div><div class="small">Before any later lender escrow refund</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Core deal assumptions</h2>
+      <p class="note">Adjust with sliders or type an exact number.</p>
+
+      <div class="row">
+        <div class="rowhead"><label for="sale">Sale price</label><input id="saleN" type="number" /></div>
+        <input id="sale" type="range" min="250000" max="450000" step="1000"/>
+      </div>
+      <div class="row">
+        <div class="rowhead"><label for="commission">Total broker compensation</label><div class="suffix"><input id="commissionN" type="number" step=".1"/><span>%</span></div></div>
+        <input id="commission" type="range" min="0" max="10" step=".1"/>
+      </div>
+      <div class="row">
+        <div class="rowhead"><label for="reet">WA + local REET</label><div class="suffix"><input id="reetN" type="number" step=".05"/><span>%</span></div></div>
+        <input id="reet" type="range" min="0" max="3" step=".05"/>
+      </div>
+      <div class="row">
+        <div class="rowhead"><label for="mortgage">Mortgage principal payoff</label><input id="mortgageN" type="number"/></div>
+        <input id="mortgage" type="range" min="0" max="400000" step="1000"/>
+      </div>
+      <div class="row">
+        <div class="rowhead"><label for="secondLien">HELOC / second lien payoff</label><input id="secondLienN" type="number"/></div>
+        <input id="secondLien" type="range" min="0" max="100000" step="500"/>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Negotiated & timing-sensitive costs</h2>
+      <p class="note">These can move the final check quickly.</p>
+
+      <div class="row">
+        <div class="rowhead"><label for="concession">Buyer concession</label><div class="suffix"><input id="concessionN" type="number" step=".1"/><span>%</span></div></div>
+        <input id="concession" type="range" min="0" max="6" step=".1"/>
+      </div>
+      <div class="row">
+        <div class="rowhead"><label for="repairs">Inspection / repair credit</label><input id="repairsN" type="number"/></div>
+        <input id="repairs" type="range" min="0" max="30000" step="250"/>
+      </div>
+      <div class="row">
+        <div class="rowhead"><label for="taxes">Property-tax proration / debit</label><input id="taxesN" type="number"/></div>
+        <input id="taxes" type="range" min="0" max="4000" step="50"/>
+      </div>
+      <div class="row">
+        <div class="rowhead"><label for="payoffFees">Accrued mortgage interest + payoff/release fees</label><input id="payoffFeesN" type="number"/></div>
+        <input id="payoffFees" type="range" min="0" max="5000" step="50"/>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <details open>
+      <summary>Closing, documentation & property-specific costs</summary>
+      <div class="extras">
+        <div class="extra"><label>Owner title policy</label><input id="titleFee" type="number"/></div>
+        <div class="extra"><label>Seller escrow fee</label><input id="escrowFee" type="number"/></div>
+        <div class="extra"><label>REET / technology fixed fee</label><input id="reetFixed" type="number"/></div>
+        <div class="extra"><label>Septic / ROSS</label><input id="septic" type="number"/></div>
+        <div class="extra"><label>L&amp;I roof / permit / inspection</label><input id="roof" type="number"/></div>
+        <div class="extra"><label>Recording / wire / document fees</label><input id="misc" type="number"/></div>
+        <div class="extra"><label>Home warranty / seller-paid extras</label><input id="warranty" type="number"/></div>
+        <div class="extra"><label>Liens / assessments / unpaid charges</label><input id="liens" type="number"/></div>
+        <div class="extra"><label>Other seller costs</label><input id="other" type="number"/></div>
+      </div>
+    </details>
+  </div>
+
+  <div class="grid" style="margin-top:16px">
+    <div class="card">
+      <h2>Where the estimated $28,618 goes</h2>
+      <div id="bars"></div>
+    </div>
+    <div class="card">
+      <h2>Seller money waterfall</h2>
+      <div class="waterfall">
+        <div class="wfrow"><span>Gross sale price</span><strong id="wSale"></strong></div>
+        <div class="wfrow"><span>Less seller costs / closing reductions</span><strong id="wLeak"></strong></div>
+        <div class="wfrow"><span>Net before debt payoff</span><strong id="wBeforeDebt"></strong></div>
+        <div class="wfrow"><span>Less mortgage + HELOC + liens</span><strong id="wDebt"></strong></div>
+        <div class="wfrow total"><span><b>Estimated cash to seller</b></span><strong id="wCash"></strong></div>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+
+  <h2 class="section-title">Quick sale-price comparison</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>Sale price</th><th>Est. leakage</th><th>Net before debt</th><th>Est. cash to seller</th></tr></thead>
+      <tbody id="scenarioBody"></tbody>
+    </table>
+  </div>
+
+<div class="foot"><b>Matched baseline:</b> $325,000 sale - $28,618 estimated seller cost reduction - $250,000 mortgage principal = <b>$46,382 estimated cash to seller</b>. Default $28,618 consists of $19,500 broker compensation, $5,200 REET, $5 fixed REET fee, $1,625 title, $600 escrow, $500 septic/ROSS, $238 L&amp;I roof, $200 recording/wire/document fees, and $750 accrued interest/payoff-release allowance.</div>
+
+  <div class="foot">
+    <b>Important:</b> Mortgage principal is shown separately from transaction “leakage.” Paying off principal reduces the closing check but is repayment of debt, not a cost created by selling. Property-tax prorations can also represent costs the owner would have owed regardless of a sale. This calculator is for planning and discussion only. The final settlement statement from title/escrow and the lender’s official payoff demand control the actual amounts.
+  </div>
+</div>
+
+<script>
+(() => {
+  const D = {
+    sale:325000, commission:6, reet:1.6, mortgage:250000, secondLien:0,
+    concession:0, repairs:0, taxes:0, payoffFees:750,
+    titleFee:1625, escrowFee:600, reetFixed:5, septic:500,
+    roof:238, misc:200, warranty:0, liens:0, other:0
+  };
+  const money = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+  const q=id=>document.getElementById(id);
+  const pairs=['sale','commission','reet','mortgage','secondLien','concession','repairs','taxes','payoffFees'];
+  const plains=['titleFee','escrowFee','reetFixed','septic','roof','misc','warranty','liens','other'];
+
+  function n(id){ return Math.max(0, Number(q(id).value)||0); }
+  function syncPair(id,val){
+    const r=q(id), box=q(id+'N');
+    const min=Number(r.min), max=Number(r.max);
+    let v=Number(val);
+    if(!Number.isFinite(v)) v=min;
+    v=Math.min(max,Math.max(min,v));
+    r.value=v; box.value=v;
+  }
+
+  function baseCostAt(sale){
+    const commission=sale*n('commission')/100;
+    const reet=sale*n('reet')/100;
+    const concession=sale*n('concession')/100;
+    const leakage =
+      commission+reet+n('reetFixed')+n('titleFee')+n('escrowFee')+n('misc')+
+      n('septic')+n('roof')+n('warranty')+n('taxes')+n('payoffFees')+
+      n('other')+concession+n('repairs');
+    const debt=n('mortgage')+n('secondLien')+n('liens');
+    return {commission,reet,concession,leakage,debt,beforeDebt:sale-leakage,cash:sale-leakage-debt};
+  }
+
+  function barRow(label,value,maxVal){
+    const pct=Math.max(0,Math.min(100,value/maxVal*100));
+    return `<div class="barrow">
+      <div class="barlabel"><span>${label}</span><b>${money.format(value)}</b></div>
+      <div class="track"><div class="fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }
+
+  function calc(){
+    const sale=n('sale');
+    const x=baseCostAt(sale);
+
+    q('mSale').textContent=money.format(sale);
+    q('mLeak').textContent=money.format(x.leakage);
+    q('mLeakPct').textContent=(sale?x.leakage/sale*100:0).toFixed(1)+'% of sale price';
+    q('mDebt').textContent=money.format(x.debt);
+    q('mCash').textContent=money.format(x.cash);
+
+    q('wSale').textContent=money.format(sale);
+    q('wLeak').textContent='− '+money.format(x.leakage);
+    q('wBeforeDebt').textContent=money.format(x.beforeDebt);
+    q('wDebt').textContent='− '+money.format(x.debt);
+    q('wCash').textContent=money.format(x.cash);
+
+    const groups=[
+      ['Broker compensation', x.commission],
+      ['REET + fixed REET fee', x.reet+n('reetFixed')],
+      ['Title + escrow + misc.', n('titleFee')+n('escrowFee')+n('misc')],
+      ['Buyer concession', x.concession],
+      ['Inspection / repair credit', n('repairs')],
+      ['Taxes + payoff admin + septic + roof + other', n('taxes')+n('payoffFees')+n('septic')+n('roof')+n('warranty')+n('other')]
+    ];
+    const max=Math.max(1,...groups.map(g=>g[1]));
+    q('bars').innerHTML=groups.map(g=>barRow(g[0],g[1],max)).join('');
+
+    const s=q('status');
+    s.className='status';
+    if(x.cash<0){
+      s.classList.add('bad');
+      s.textContent='Warning: these assumptions create an estimated seller shortfall of '+money.format(Math.abs(x.cash))+'.';
+    } else if(x.cash<25000){
+      s.classList.add('warn');
+      s.textContent='Estimated cash to seller is '+money.format(x.cash)+'. Equity cushion is thin, so concessions and repairs have an outsized impact.';
+    } else {
+      s.textContent='At these assumptions, estimated cash to seller is '+money.format(x.cash)+'.';
+    }
+
+    const prices=[325000,330000,335000,339900,345000,350000];
+    q('scenarioBody').innerHTML=prices.map(p=>{
+      const y=baseCostAt(p);
+      return `<tr><td>${money.format(p)}</td><td>${money.format(y.leakage)}</td><td>${money.format(y.beforeDebt)}</td><td><b>${money.format(y.cash)}</b></td></tr>`;
+    }).join('');
+  }
+
+  function reset(){
+    pairs.forEach(id=>syncPair(id,D[id]));
+    plains.forEach(id=>q(id).value=D[id]);
+    calc();
+  }
+
+  pairs.forEach(id=>{
+    q(id).addEventListener('input',()=>{q(id+'N').value=q(id).value;calc()});
+    q(id+'N').addEventListener('input',()=>{syncPair(id,q(id+'N').value);calc()});
+  });
+  plains.forEach(id=>q(id).addEventListener('input',calc));
+
+  q('resetBtn').addEventListener('click',reset);
+  q('printBtn').addEventListener('click',()=>window.print());
+  q('downloadBtn').addEventListener('click',()=>{
+    const sale=n('sale'), x=baseCostAt(sale);
+    const rows=[
+      ['Item','Amount'],
+      ['Sale price',sale],
+      ['Broker compensation %',n('commission')],
+      ['Broker compensation $',x.commission],
+      ['REET %',n('reet')],
+      ['REET $',x.reet],
+      ['REET fixed fee',n('reetFixed')],
+      ['Owner title policy',n('titleFee')],
+      ['Seller escrow fee',n('escrowFee')],
+      ['Recording/wire/document fees',n('misc')],
+      ['Septic/ROSS',n('septic')],
+      ['L&I roof/permit/inspection',n('roof')],
+      ['Property tax proration/debit',n('taxes')],
+      ['Accrued mortgage interest + payoff fees',n('payoffFees')],
+      ['Buyer concession %',n('concession')],
+      ['Buyer concession $',x.concession],
+      ['Inspection/repair credit',n('repairs')],
+      ['Home warranty/seller extras',n('warranty')],
+      ['Other seller costs',n('other')],
+      ['TOTAL TRANSACTION LEAKAGE',x.leakage],
+      ['Net before debt payoff',x.beforeDebt],
+      ['Mortgage principal payoff',n('mortgage')],
+      ['HELOC/second lien payoff',n('secondLien')],
+      ['Liens/assessments',n('liens')],
+      ['TOTAL DEBT PAYOFF',x.debt],
+      ['ESTIMATED CASH TO SELLER',x.cash]
+    ];
+    const csv=rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\n');
+    const blob=new Blob([csv],{type:'text/csv'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='6311_Overland_Seller_Net_Scenario.csv';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  });
+
+  reset();
+})();
+</script>
+</body>
+</html>
